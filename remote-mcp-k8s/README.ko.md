@@ -94,3 +94,5 @@ kubectl logs -n remote-mcp deployment/mcp-access-gateway
 Gateway는 연결 풀, 장시간 MCP 스트림, 요청 본문 크기 제한, 백엔드별 동시 요청 제한과 대기 시간 제한, 도구 호출 감사 로그를 지원합니다. 모든 Deployment는 2개 replica와 PodDisruptionBudget으로 구성되며, ClientIP 세션 고정으로 장시간 MCP 세션이 가능한 한 같은 Gateway와 백엔드 Pod를 사용합니다. Pod 장애 시 클라이언트가 MCP 세션을 다시 초기화해야 할 수 있습니다.
 
 Gateway 기본 본문 한도는 1 MiB, 백엔드별 동시 요청은 8개입니다. 큰 파일 도구를 위해 한도를 올릴 때는 메모리 한도와 동시 요청 수도 함께 조정합니다.
+
+Confluence만 배포할 때는 Gateway에 `MCP_ENABLED_BACKENDS=confluence`를 설정하면 해당 경로만 열리고 준비 상태도 해당 백엔드만 검사합니다. 생략하면 기존 다섯 백엔드를 유지합니다.

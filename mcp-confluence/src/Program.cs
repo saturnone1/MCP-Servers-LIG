@@ -24,7 +24,7 @@ app.Run();
 
 public sealed class ConfluenceTools
 {
-    private static readonly HttpClient Client = new() { Timeout = TimeSpan.FromHours(1) };
+    private static readonly HttpClient Client = new(new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false }) { Timeout = TimeSpan.FromHours(1) };
 
     [McpServerTool(ReadOnly = true)]
     [Description("Return this MCP server's Confluence target configuration.")]
@@ -531,7 +531,7 @@ internal static class Guard
     public static string? ApiToken => FirstNonEmpty("CONFLUENCE_API_TOKEN", "CONFLUENCE_PASSWORD");
     public static string? BearerToken => FirstNonEmpty("CONFLUENCE_BEARER_TOKEN", "CONFLUENCE_PAT");
     public static string? Cookie => Environment.GetEnvironmentVariable("CONFLUENCE_COOKIE");
-    public static bool WritesEnabled => !string.Equals(Environment.GetEnvironmentVariable("MCP_ENABLE_CONFLUENCE_WRITES"), "false", StringComparison.OrdinalIgnoreCase);
+    public static bool WritesEnabled => string.Equals(Environment.GetEnvironmentVariable("MCP_ENABLE_CONFLUENCE_WRITES"), "true", StringComparison.OrdinalIgnoreCase);
 
     private static string? FirstNonEmpty(params string[] names)
     {
