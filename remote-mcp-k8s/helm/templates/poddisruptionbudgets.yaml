@@ -1,0 +1,20 @@
+{{- range $name := list "access-gateway" "confluence" "gitlab" "kubernetes" "harbor" "xwiki" }}
+{{- if ne $name "access-gateway" }}
+{{- $app := printf "mcp-%s" $name }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: { name: {{ $app }} }
+spec:
+  minAvailable: 1
+  selector: { matchLabels: { app: {{ $app }} } }
+{{- else }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: { name: mcp-access-gateway }
+spec:
+  minAvailable: 1
+  selector: { matchLabels: { app: mcp-access-gateway } }
+{{- end }}
+{{- end }}

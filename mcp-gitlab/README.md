@@ -29,7 +29,9 @@ docker run --rm -p 127.0.0.1:8091:8080 `
   local/mcp-gitlab
 ```
 
-Connect MCP clients with Streamable HTTP at `http://localhost:8091/mcp` or legacy SSE at `http://localhost:8091/sse`.
+Connect MCP clients with Streamable HTTP at `http://localhost:8091/mcp` or legacy SSE at `http://localhost:8091/sse` in the default shared-token mode.
+
+For request-scoped personal tokens, set `MCP_GITLAB_STATELESS=true` and send `X-GitLab-Token` on every request to `/mcp`. This mode does not retain user sessions or expose legacy SSE. A configured `GITLAB_TOKEN` remains the shared fallback; leave it empty to require a personal token. Stateless requests without either credential receive HTTP 401. Default shared mode retains anonymous access for public GitLab resources. Shared session mode rejects personal-token overrides to prevent credential reuse across requests.
 
 ## Tools
 
@@ -51,10 +53,14 @@ List tools default to GitLab's maximum page size of 100 and expose `page` for un
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `GITLAB_BASE_URL` | `http://gitlab.local` | GitLab base URL. |
-| `GITLAB_TOKEN` | empty | Personal/project/group access token. |
+| `GITLAB_TOKEN` | empty | Shared personal/project/group access token fallback. |
+| `MCP_GITLAB_STATELESS` | `false` | Set `true` for per-request `X-GitLab-Token` credentials; disables legacy SSE sessions. |
 | `MCP_ENABLE_GITLAB_WRITES` | `true` in Dockerfile | Set `false` to block issue and file writes. |
 
 ## Kubernetes
 
 Kubernetes manifests are available in [k8s/](k8s/README.ko.md). The server is cluster-native when the GitLab endpoint is reachable from the `mcp-servers` namespace and the token is provided as a Secret.
 
+
+
+The remote Kubernetes bundle and its authenticated gateway are documented in [remote-mcp-k8s](../remote-mcp-k8s/README.ko.md).
