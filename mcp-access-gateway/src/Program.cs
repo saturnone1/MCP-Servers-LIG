@@ -36,6 +36,16 @@ var routes = new Dictionary<string, Route>(StringComparer.OrdinalIgnoreCase)
     ["xwiki"] = new("xwiki", Environment.GetEnvironmentVariable("XWIKI_MCP_URL") ?? "http://mcp-xwiki:8080", maxConcurrentPerBackend)
 };
 
+var enabledBackends = Environment.GetEnvironmentVariable("MCP_ENABLED_BACKENDS");
+if (enabledBackends is not null)
+{
+    var enabled = enabledBackends.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+        .ToHashSet(StringComparer.OrdinalIgnoreCase);
+    if (enabled.Count == 0 || enabled.Any(name => !routes.ContainsKey(name)))
+        throw new InvalidOperationException("MCP_ENABLED_BACKENDS must name at least one known backend.");
+    foreach (var name in routes.Keys.Where(name => !enabled.Contains(name)).ToArray()) routes.Remove(name);
+}
+
 app.Run(async context =>
 {
     if (context.Request.Path.Equals("/livez", StringComparison.OrdinalIgnoreCase))

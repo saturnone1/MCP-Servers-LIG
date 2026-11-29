@@ -71,5 +71,7 @@ MCP 클라이언트는 Streamable HTTP `http://localhost:42198/mcp` 또는 legac
 | `CONFLUENCE_API_TOKEN` | empty | Basic 인증 토큰 또는 비밀번호입니다. |
 | `CONFLUENCE_PASSWORD` | empty | `CONFLUENCE_API_TOKEN`이 없을 때 쓰는 fallback secret입니다. |
 | `CONFLUENCE_COOKIE` | empty | SSO/session proxy 환경용 원시 Cookie 헤더입니다. 예: `JSESSIONID=...` |
-| `MCP_ENABLE_CONFLUENCE_WRITES` | Dockerfile에서 `true` | `false`로 설정하면 create/update/delete 도구를 차단합니다. |
+| `MCP_ENABLE_CONFLUENCE_WRITES` | `false` | `false`로 설정하면 create/update/delete 도구를 차단합니다. |
 
+
+기본 실행은 읽기 전용입니다. 페이지 변경이 필요한 경우에만 `MCP_ENABLE_CONFLUENCE_WRITES=true`를 명시합니다. Confluence API 리다이렉트를 자동으로 따라가지 않으며 응답 쿠키도 재사용하지 않습니다.
