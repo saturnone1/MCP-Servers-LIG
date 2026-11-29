@@ -109,3 +109,7 @@ This smoke does not require MATLAB, AutoCAD, or SolidWorks to be installed. Prod
 ## Remote MCP gateway regression tests
 
 Run `python -m unittest discover -s tests -p test_remote_mcp_gateway.py -v` with Python 3 and .NET 10 installed. This builds the gateway and GitLab server and starts isolated loopback fixtures. It checks authentication, token/cookie isolation, real GitLab MCP requests, redirects, hop headers, body limits and bounded queuing without contacting a live cluster.
+
+## Confluence release image tests
+
+After building the Linux Confluence and gateway images, run `python -m unittest discover -s tests -p test_confluence_containers.py -v`. Set `CONFLUENCE_TEST_IMAGE` and `CONFLUENCE_TEST_GATEWAY_IMAGE` to test different tags. Docker must run Linux containers and be able to pull `python:3.13-alpine` for a disposable REST fixture. The suite creates an isolated network and loopback-only published ports, tests read-only defaults, authentication, credential/cookie isolation, redirect rejection, partial edits, conflict retries, replacement counts and storage XML validation, then removes its containers/network. It never contacts a real Confluence server.

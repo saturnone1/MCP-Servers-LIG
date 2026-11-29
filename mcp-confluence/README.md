@@ -73,5 +73,7 @@ List/search tools default to the maximum request size of 100 and expose `start` 
 | `CONFLUENCE_API_TOKEN` | empty | API token or password for Basic authentication. |
 | `CONFLUENCE_PASSWORD` | empty | Fallback Basic auth secret when `CONFLUENCE_API_TOKEN` is not set. |
 | `CONFLUENCE_COOKIE` | empty | Raw Cookie header for SSO/session-proxy deployments, for example `JSESSIONID=...`. |
-| `MCP_ENABLE_CONFLUENCE_WRITES` | `true` in Dockerfile | Set `false` to block create/update/delete tools. |
+| `MCP_ENABLE_CONFLUENCE_WRITES` | `false` | Set `true` explicitly to allow create/update/delete tools. |
 
+
+Writes are disabled unless `MCP_ENABLE_CONFLUENCE_WRITES=true` is explicitly set. API redirects are not followed and response cookies are not retained.

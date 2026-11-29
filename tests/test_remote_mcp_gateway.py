@@ -107,6 +107,9 @@ class RemoteMcpTests(unittest.TestCase):
         cls.http2_url = cls.start("mcp-access-gateway", "McpAccessGateway", {
             "MCP_GATEWAY_API_KEY": KEY, "CONFLUENCE_MCP_URL": cls.backend_url,
             "ASPNETCORE_Kestrel__EndpointDefaults__Protocols": "Http2"})
+        cls.confluence_only_url = cls.start("mcp-access-gateway", "McpAccessGateway", {
+            "MCP_GATEWAY_API_KEY": KEY, "CONFLUENCE_MCP_URL": cls.backend_url,
+            "MCP_ENABLED_BACKENDS": "confluence"})
 
     @classmethod
     def start(cls, folder, assembly, variables):
@@ -173,6 +176,15 @@ class RemoteMcpTests(unittest.TestCase):
 
     def test_probe_remains_available_without_credentials(self):
         self.assertEqual(self.request("/livez", authenticated=False)[0], 200)
+
+    def test_confluence_only_deployment_does_not_expose_other_backends(self):
+        with urllib.request.urlopen(self.confluence_only_url + "/readyz") as response:
+            self.assertEqual(json.load(response)["backends"], {"confluence": True})
+        request = urllib.request.Request(self.confluence_only_url + "/gitlab/mcp",
+                                         headers={"Authorization": "Bearer " + KEY})
+        with self.assertRaises(urllib.error.HTTPError) as failure:
+            urllib.request.urlopen(request)
+        self.assertEqual(failure.exception.code, 404)
 
     def test_requests_require_valid_gateway_credentials(self):
         self.assertEqual(self.request("/confluence/mcp", authenticated=False)[0], 401)

@@ -1,0 +1,7 @@
+src/bin/
+src/obj/
+**/*.user
+**/*.secret.*
+**/rti_license.dat
+.env
+.git
