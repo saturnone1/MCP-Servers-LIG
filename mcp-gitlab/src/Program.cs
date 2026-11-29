@@ -4,28 +4,54 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 
+var stateless = string.Equals(Environment.GetEnvironmentVariable("MCP_GITLAB_STATELESS"), "true", StringComparison.OrdinalIgnoreCase);
 var builder = WebApplication.CreateBuilder(args);
 builder.WebHost.UseUrls(Environment.GetEnvironmentVariable("ASPNETCORE_URLS") ?? "http://0.0.0.0:8080");
 builder.Services.AddHttpClient();
 #pragma warning disable MCP9004
 builder.Services.AddMcpServer()
-    .WithHttpTransport(options => options.EnableLegacySse = true)
+    .WithHttpTransport(options => { options.Stateless = stateless; options.EnableLegacySse = !stateless; })
     .WithTools<GitLabTools>();
 #pragma warning restore MCP9004
 
 var app = builder.Build();
 app.MapGet("/healthz", () => Results.Ok(new { status = "healthy", server = "mcp-gitlab", gitlab = Guard.BaseUrl }));
+app.Use(async (context, next) =>
+{
+    if (!context.Request.Path.Equals("/healthz", StringComparison.OrdinalIgnoreCase))
+    {
+        var supplied = context.Request.Headers["X-GitLab-Token"];
+        if (supplied.Count > 1 || (!stateless && !string.IsNullOrWhiteSpace(supplied.FirstOrDefault())))
+        {
+            context.Response.StatusCode = StatusCodes.Status400BadRequest;
+            await context.Response.WriteAsJsonAsync(new { error = "Per-user tokens require MCP_GITLAB_STATELESS=true and one token header." });
+            return;
+        }
+        var token = stateless ? supplied.FirstOrDefault() : null;
+        if (string.IsNullOrWhiteSpace(token)) token = null;
+        if (stateless && string.IsNullOrWhiteSpace(token ?? Guard.Token))
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            await context.Response.WriteAsJsonAsync(new { error = "A per-user X-GitLab-Token is required." });
+            return;
+        }
+        using var scope = RequestTokenContext.Push(token);
+        await next();
+        return;
+    }
+    await next();
+});
 app.MapMcp("/mcp");
 app.MapMcp("");
 app.Run();
 
 public sealed class GitLabTools
 {
-    private static readonly HttpClient Client = new() { Timeout = TimeSpan.FromHours(1) };
+    private static readonly HttpClient Client = new(new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false }) { Timeout = TimeSpan.FromHours(1) };
 
     [McpServerTool(ReadOnly = true)]
     [Description("Return this MCP server's GitLab target configuration.")]
-    public static object Config() => new { baseUrl = Guard.BaseUrl, hasToken = !string.IsNullOrWhiteSpace(Guard.Token) };
+    public static object Config() => new { baseUrl = Guard.BaseUrl, hasToken = !string.IsNullOrWhiteSpace(RequestTokenContext.Token ?? Guard.Token), perUserToken = RequestTokenContext.Token is not null };
 
     [McpServerTool(ReadOnly = true)]
     [Description("List GitLab projects visible to the configured token.")]
@@ -143,8 +169,8 @@ public sealed class GitLabTools
         {
             uri = BuildUri(path, query);
             using var request = new HttpRequestMessage(method, uri);
-            if (!string.IsNullOrWhiteSpace(Guard.Token))
-                request.Headers.Add("PRIVATE-TOKEN", Guard.Token);
+            var token = RequestTokenContext.Token ?? Guard.Token;
+            if (!string.IsNullOrWhiteSpace(token)) request.Headers.Add("PRIVATE-TOKEN", token);
             if (body is not null)
             {
                 var json = JsonSerializer.Serialize(body, JsonOptions);
@@ -172,6 +198,25 @@ public sealed class GitLabTools
     private static string EncodePath(string value) => Uri.EscapeDataString(value);
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+}
+
+internal static class RequestTokenContext
+{
+    private static readonly AsyncLocal<string?> Current = new();
+    public static string? Token => Current.Value;
+
+    public static IDisposable Push(string? token)
+    {
+        var previous = Current.Value;
+        Current.Value = token;
+        return new Scope(() => Current.Value = previous);
+    }
+
+    private sealed class Scope(Action dispose) : IDisposable
+    {
+        private Action? _dispose = dispose;
+        public void Dispose() => Interlocked.Exchange(ref _dispose, null)?.Invoke();
+    }
 }
 
 internal static class Guard

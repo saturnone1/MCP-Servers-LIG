@@ -1,0 +1,45 @@
+registry: bundle.local/remote-mcp
+imagePullPolicy: IfNotPresent
+imagePullSecrets: []
+rolloutNonce: ""
+replicas:
+  gateway: 2
+  confluence: 2
+  gitlab: 2
+  kubernetes: 2
+  harbor: 2
+  xwiki: 2
+gitlab:
+  baseUrl: http://gitlab.gitlab.svc
+  enableWrites: false
+confluence:
+  baseUrl: http://confluence.confluence.svc
+  enableWrites: false
+harbor:
+  baseUrl: https://harbor.example.local
+  enableWrites: false
+xwiki:
+  baseUrl: http://xwiki.xwiki.svc:8080/xwiki/rest/wikis/xwiki
+  allowDelete: false
+kubernetes:
+  readOnly: true
+  disableDestructive: true
+  clusterRole: view
+gateway:
+  maxRequestBodyBytes: 1048576
+  maxConcurrentRequestsPerBackend: 8
+  queueTimeoutSeconds: 10
+  service:
+    type: NodePort
+    port: 8080
+    nodePort: 30080
+  allowedCidrs:
+    - 192.168.0.0/16
+    - 172.16.0.0/12
+resources:
+  gateway: { requests: { cpu: 50m, memory: 64Mi }, limits: { cpu: 500m, memory: 256Mi } }
+  confluence: { requests: { cpu: 50m, memory: 96Mi }, limits: { cpu: 500m, memory: 512Mi } }
+  gitlab: { requests: { cpu: 50m, memory: 96Mi }, limits: { cpu: 500m, memory: 512Mi } }
+  kubernetes: { requests: { cpu: 100m, memory: 128Mi }, limits: { cpu: "1", memory: 1Gi } }
+  harbor: { requests: { cpu: 50m, memory: 96Mi }, limits: { cpu: 500m, memory: 512Mi } }
+  xwiki: { requests: { cpu: 25m, memory: 32Mi }, limits: { cpu: 250m, memory: 128Mi } }

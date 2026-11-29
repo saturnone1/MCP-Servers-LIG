@@ -391,3 +391,7 @@ Each folder contains a dedicated `README.md` with implementation notes, tool lis
 - `mcp-plantuml/README.md`
 - `mcp-harbor/README.md`
 
+
+## Remote Kubernetes bundle
+
+[Remote MCP bundle](remote-mcp-k8s/README.ko.md) includes a bearer-authenticated gateway, request-scoped GitLab credentials, an offline image bundle, and a Helm chart with read-only defaults.

@@ -105,3 +105,7 @@ This smoke does not require MATLAB, AutoCAD, or SolidWorks to be installed. Prod
 ```powershell
 .\tests\desktop-host-smoke.ps1
 ```
+
+## Remote MCP gateway regression tests
+
+Run `python -m unittest discover -s tests -p test_remote_mcp_gateway.py -v` with Python 3 and .NET 10 installed. This builds the gateway and GitLab server and starts isolated loopback fixtures. It checks authentication, token/cookie isolation, real GitLab MCP requests, redirects, hop headers, body limits and bounded queuing without contacting a live cluster.
