@@ -61,3 +61,6 @@ docker run --rm -p 127.0.0.1:8091:8080 `
 
 Kubernetes 매니페스트는 [k8s/](k8s/README.ko.md)에 있습니다. `mcp-servers` 네임스페이스에서 GitLab endpoint에 접근 가능하고 token을 Secret으로 제공하면 클러스터 네이티브로 동작합니다.
 
+
+
+`MCP_GITLAB_STATELESS=true`에서 요청별 `X-GitLab-Token`을 지원하며 생략하면 `GITLAB_TOKEN`을 사용합니다. 개인 토큰 모드에서 둘 다 없으면 HTTP 401을 반환합니다. 기본 공용 모드에서는 공개 GitLab 리소스의 익명 접근을 유지합니다. 개인 토큰 모드는 `/mcp`의 stateless Streamable HTTP만 제공하고, 기본 공용 토큰 모드는 기존 세션과 legacy SSE를 유지합니다. 공용 세션 모드에서는 개인 토큰 헤더를 거부합니다.
