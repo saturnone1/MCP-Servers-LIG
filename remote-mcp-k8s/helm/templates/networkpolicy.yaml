@@ -1,0 +1,25 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: remote-mcp-gateway-ingress }
+spec:
+  podSelector: { matchLabels: { app: mcp-access-gateway } }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        {{- range .Values.gateway.allowedCidrs }}
+        - ipBlock: { cidr: {{ . | quote }} }
+        {{- end }}
+      ports: [{ protocol: TCP, port: 8080 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: remote-mcp-backends }
+spec:
+  podSelector:
+    matchExpressions:
+      - { key: app, operator: In, values: [mcp-confluence, mcp-gitlab, mcp-kubernetes, mcp-harbor, mcp-xwiki] }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: { matchLabels: { app: mcp-access-gateway } }
+      ports: [{ protocol: TCP, port: 8080 }]

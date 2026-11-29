@@ -1,0 +1,140 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: mcp-access-gateway }
+spec:
+  replicas: {{ .Values.replicas.gateway }}
+  strategy: { type: RollingUpdate, rollingUpdate: { maxUnavailable: 0, maxSurge: 1 } }
+  selector: { matchLabels: { app: mcp-access-gateway } }
+  template:
+    metadata:
+      labels: { app: mcp-access-gateway, app.kubernetes.io/part-of: remote-mcp }
+      annotations: { remote-mcp/restart-nonce: {{ .Values.rolloutNonce | quote }} }
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{ toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: gateway
+          image: "{{ .Values.registry }}/mcp-access-gateway:1.0.0"
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          ports: [{ name: http, containerPort: 8080 }]
+          env:
+            - name: MCP_GATEWAY_API_KEY
+              valueFrom: { secretKeyRef: { name: remote-mcp-shared, key: MCP_GATEWAY_API_KEY } }
+            - { name: CONFLUENCE_MCP_URL, value: "http://mcp-confluence:8080" }
+            - { name: GITLAB_MCP_URL, value: "http://mcp-gitlab:8080" }
+            - { name: KUBERNETES_MCP_URL, value: "http://mcp-kubernetes:8080" }
+            - { name: HARBOR_MCP_URL, value: "http://mcp-harbor:8080" }
+            - { name: XWIKI_MCP_URL, value: "http://mcp-xwiki:8080" }
+            - { name: MCP_MAX_REQUEST_BODY_BYTES, value: {{ .Values.gateway.maxRequestBodyBytes | quote }} }
+            - { name: MCP_MAX_CONCURRENT_REQUESTS_PER_BACKEND, value: {{ .Values.gateway.maxConcurrentRequestsPerBackend | quote }} }
+            - { name: MCP_QUEUE_TIMEOUT_SECONDS, value: {{ .Values.gateway.queueTimeoutSeconds | quote }} }
+          startupProbe: { httpGet: { path: /livez, port: http }, failureThreshold: 30, periodSeconds: 2 }
+          readinessProbe: { httpGet: { path: /readyz, port: http }, periodSeconds: 5 }
+          livenessProbe: { httpGet: { path: /livez, port: http }, periodSeconds: 10 }
+          securityContext: { allowPrivilegeEscalation: false, runAsNonRoot: true, readOnlyRootFilesystem: true, capabilities: { drop: ["ALL"] } }
+          resources: {{ toYaml .Values.resources.gateway | nindent 12 }}
+{{- $root := . }}
+{{- range $name := list "confluence" "gitlab" "harbor" }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: mcp-{{ $name }} }
+spec:
+  replicas: {{ index $root.Values.replicas $name }}
+  strategy: { type: RollingUpdate, rollingUpdate: { maxUnavailable: 1, maxSurge: 1 } }
+  selector: { matchLabels: { app: mcp-{{ $name }} } }
+  template:
+    metadata:
+      labels: { app: mcp-{{ $name }}, app.kubernetes.io/part-of: remote-mcp }
+      annotations: { remote-mcp/restart-nonce: {{ $root.Values.rolloutNonce | quote }} }
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      {{- with $root.Values.imagePullSecrets }}
+      imagePullSecrets: {{ toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: {{ $name }}
+          image: "{{ $root.Values.registry }}/mcp-{{ $name }}-shared:1.0.0"
+          imagePullPolicy: {{ $root.Values.imagePullPolicy }}
+          ports: [{ name: http, containerPort: 8080 }]
+          env:
+            - { name: {{ upper $name }}_BASE_URL, value: {{ index $root.Values $name "baseUrl" | quote }} }
+            - { name: MCP_ENABLE_{{ upper $name }}_WRITES, value: {{ index $root.Values $name "enableWrites" | quote }} }
+            {{- if eq $name "gitlab" }}
+            - { name: MCP_GITLAB_STATELESS, value: "true" }
+            {{- end }}
+          envFrom: [{ secretRef: { name: remote-mcp-shared } }]
+          startupProbe: { httpGet: { path: /healthz, port: http }, failureThreshold: 30, periodSeconds: 2 }
+          readinessProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 5 }
+          livenessProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 10 }
+          securityContext: { allowPrivilegeEscalation: false, runAsNonRoot: true, readOnlyRootFilesystem: true, capabilities: { drop: ["ALL"] } }
+          resources: {{ toYaml (index $root.Values.resources $name) | nindent 12 }}
+{{- end }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: mcp-kubernetes }
+spec:
+  replicas: {{ .Values.replicas.kubernetes }}
+  strategy: { type: RollingUpdate, rollingUpdate: { maxUnavailable: 1, maxSurge: 1 } }
+  selector: { matchLabels: { app: mcp-kubernetes } }
+  template:
+    metadata:
+      labels: { app: mcp-kubernetes, app.kubernetes.io/part-of: remote-mcp }
+      annotations: { remote-mcp/restart-nonce: {{ .Values.rolloutNonce | quote }} }
+    spec:
+      serviceAccountName: remote-mcp-kubernetes
+      terminationGracePeriodSeconds: 30
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{ toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: kubernetes
+          image: "{{ .Values.registry }}/kubernetes-mcp-server:v0.0.67"
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          args: ["--config", "/etc/kubernetes-mcp-server/config.toml"]
+          ports: [{ name: http, containerPort: 8080 }]
+          volumeMounts: [{ name: config, mountPath: /etc/kubernetes-mcp-server/config.toml, subPath: config.toml, readOnly: true }]
+          startupProbe: { httpGet: { path: /healthz, port: http }, failureThreshold: 30, periodSeconds: 2 }
+          readinessProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 5 }
+          livenessProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 10 }
+          securityContext: { allowPrivilegeEscalation: false, runAsNonRoot: true, readOnlyRootFilesystem: true, capabilities: { drop: ["ALL"] } }
+          resources: {{ toYaml .Values.resources.kubernetes | nindent 12 }}
+      volumes: [{ name: config, configMap: { name: remote-mcp-kubernetes } }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: mcp-xwiki }
+spec:
+  replicas: {{ .Values.replicas.xwiki }}
+  strategy: { type: RollingUpdate, rollingUpdate: { maxUnavailable: 1, maxSurge: 1 } }
+  selector: { matchLabels: { app: mcp-xwiki } }
+  template:
+    metadata:
+      labels: { app: mcp-xwiki, app.kubernetes.io/part-of: remote-mcp }
+      annotations: { remote-mcp/restart-nonce: {{ .Values.rolloutNonce | quote }} }
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{ toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: xwiki
+          image: "{{ .Values.registry }}/xwiki-mcp:v20260810-3"
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          ports: [{ name: http, containerPort: 8080 }]
+          env:
+            - { name: XWIKI_BASE_URL, value: {{ .Values.xwiki.baseUrl | quote }} }
+            - { name: XWIKI_MCP_ADDR, value: ":8080" }
+            - { name: XWIKI_MCP_ALLOW_DELETE, value: {{ .Values.xwiki.allowDelete | quote }} }
+          envFrom: [{ secretRef: { name: remote-mcp-shared } }]
+          startupProbe: { tcpSocket: { port: http }, failureThreshold: 30, periodSeconds: 2 }
+          readinessProbe: { tcpSocket: { port: http }, periodSeconds: 5 }
+          livenessProbe: { tcpSocket: { port: http }, periodSeconds: 10 }
+          securityContext: { allowPrivilegeEscalation: false, runAsNonRoot: true, runAsUser: 65532, runAsGroup: 65532, readOnlyRootFilesystem: true, capabilities: { drop: ["ALL"] } }
+          resources: {{ toYaml .Values.resources.xwiki | nindent 12 }}

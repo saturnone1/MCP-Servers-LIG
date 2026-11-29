@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "images": [
+    { "name": "gateway", "source": "local/mcp-access-gateway:1.0.0", "target": "mcp-access-gateway:1.0.0", "buildContext": "mcp-access-gateway" },
+    { "name": "confluence", "source": "local/mcp-confluence-shared:1.0.0", "target": "mcp-confluence-shared:1.0.0", "buildContext": "mcp-confluence" },
+    { "name": "gitlab", "source": "local/mcp-gitlab-shared:1.0.0", "target": "mcp-gitlab-shared:1.0.0", "buildContext": "mcp-gitlab" },
+    { "name": "kubernetes", "source": "quay.io/containers/kubernetes_mcp_server:v0.0.67@sha256:604fa25a8c823da42cb86b6030a6249500317466db94bb2031e099f337b6a7d9", "target": "kubernetes-mcp-server:v0.0.67", "license": "Apache-2.0" },
+    { "name": "harbor", "source": "local/mcp-harbor-shared:1.0.0", "target": "mcp-harbor-shared:1.0.0", "buildContext": "mcp-harbor" },
+    { "name": "xwiki", "source": "docker.io/lnikonl/xwiki-mcp:v20260810-3@sha256:a7e1cb1c33924133f4b6cf8eb2e4401d8911d21856014194bfaa562ccee169d9", "target": "xwiki-mcp:v20260810-3", "license": "Apache-2.0" }
+  ]
+}

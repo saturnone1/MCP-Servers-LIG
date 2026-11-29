@@ -28,3 +28,8 @@ mcp-manager/publish/
 .mcp-manager/
 tests/fixtures/office-smoke-*
 artifacts/
+remote-mcp-k8s/users.csv
+remote-mcp-k8s/*.secret.yaml
+
+# Python integration test caches
+__pycache__/
