@@ -2,9 +2,42 @@
 
 영어 버전: [README.md](README.md)
 
-이 저장소는 범용 원격 MCP 서버 15개와 Windows 호스트 또는 데이터 처리 MCP 서버 5개를 담고 있습니다. 모든 서버는 C#/.NET ASP.NET Core 앱이며 `ModelContextProtocol.AspNetCore`를 사용합니다. 공통으로 Streamable HTTP는 `/mcp`, legacy SSE는 `/sse`와 `/message`를 제공하고 `/healthz`를 제공합니다.
+이 저장소는 C#/.NET ASP.NET Core 기반 MCP 서버 22개(Docker 컨테이너 18개, Windows 호스트 4개)를 담고 있습니다. 모든 서버는 `ModelContextProtocol.AspNetCore`를 사용하며 Streamable HTTP는 `/mcp`, legacy SSE는 `/sse`와 `/message`, 상태 확인은 `/healthz`로 공통입니다.
 
 이 이미지들은 신뢰할 수 있는 로컬 테스트용입니다. 기본값은 쓰기/실행 기능을 열어 두고, 컨테이너 내부 허용 경로도 `/`로 둡니다. 다만 호스트 파일시스템 접근은 Docker 볼륨으로 마운트한 범위에만 한정됩니다.
+
+![.NET](https://img.shields.io/badge/.NET-ASP.NET%20Core-512BD4)
+![MCP](https://img.shields.io/badge/MCP-Streamable%20HTTP%20%7C%20SSE-7C3AED)
+![Servers](https://img.shields.io/badge/servers-22-informational)
+![Deploy](https://img.shields.io/badge/deploy-Docker%20%7C%20Helm%20%7C%20Windows%20EXE-2496ED)
+
+> 개발·인프라·데이터베이스·Windows 엔지니어링 도구를 MCP로 노출하는 서버 모음입니다. 폐쇄망 반입용 이미지/설치 도구와 관리 CLI가 함께 들어 있습니다.
+
+## 구조
+
+```mermaid
+flowchart LR
+  client[MCP 클라이언트<br/>Claude / VS / IDE] -- "/mcp (Streamable HTTP) · /sse" --> docker[Docker 서버 18개<br/>office · git · shell · k8s · db · gitea · harbor ...]
+  client --> host[Windows 호스트 서버 4개<br/>rhapsody · matlab · autocad · solidworks]
+  mgr[mcp-manager CLI] -. 시작·중지·로그 .-> docker
+  mgr -. 시작·중지·로그 .-> host
+  docker --> ext[(Prometheus · Loki · GitLab · Jira · Confluence ...)]
+  host --> app[(로컬 데스크톱 앱 COM/CLI)]
+```
+
+## 빠른 시작
+
+```powershell
+docker build -t local/mcp-git mcp-git          # 서버별 이미지 빌드 (전체 빌드는 아래 '전체 빌드')
+.\tests\mcp-smoke.ps1 -SkipBuild               # Docker 서버 스모크 테스트
+.\scripts\publish-windows-host.ps1 -Zip        # Windows 호스트 서버 패키징
+```
+
+서버별 도구·파라미터·반환 형태는 각 `mcp-*/README.ko.md`에 있습니다. 폐쇄망 반입은 `lig-mcp-airgap/`, `remote-mcp-k8s/`와 아래 Air Gap 절을 참고하십시오.
+
+## 요구 환경
+
+Docker(컨테이너 서버), .NET SDK(빌드·Windows 호스트 패키지), PowerShell. MATLAB·AutoCAD·SolidWorks·Rhapsody 서버는 해당 제품이 설치된 Windows PC가 필요합니다.
 
 ## 서버 목록
 
@@ -389,3 +422,6 @@ air gap 클러스터에서는 이미지를 클러스터 런타임에 직접 로�
 - `mcp-plantuml/README.md`, `mcp-plantuml/README.ko.md`
 - `mcp-harbor/README.md`, `mcp-harbor/README.ko.md`
 
+## 라이선스 및 출처
+
+저장소에 라이선스 파일이 없어 기본적으로 모든 권리가 소유자에게 있습니다. 일부 서버는 외부 프로젝트의 동작·도구 구성을 참고했습니다(서버 목록의 `Upstream / lineage` 열 참고: OfficeCLI, mark3labs/mcp-filesystem-server, modelcontextprotocol/servers, gitea-mcp 등). 재사용·재배포 전에 각 업스트림의 라이선스를 확인하십시오.
