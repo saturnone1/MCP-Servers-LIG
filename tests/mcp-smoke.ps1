@@ -2,7 +2,7 @@ param(
     [string]$Workspace = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path,
     [string]$HostDriveRoot = '',
     [string]$HostDriveMount = '',
-    [string]$VirtualizationHostPath = 'C:\path\to\file',
+    [string]$VirtualizationHostPath = 'C:\Users\me\Documents\virtualization',
     [string]$PostgresConnectionString = '',
     [string]$MssqlConnectionString = '',
     [switch]$SkipBuild,

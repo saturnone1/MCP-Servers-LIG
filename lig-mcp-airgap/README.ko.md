@@ -17,7 +17,7 @@ Docker가 실행 중인 인터넷 연결 PC에서 실행합니다.
 .\lig-mcp-airgap\New-LigMcpAirgapBundle.ps1
 ```
 
-결과는 `artifacts/lig-mcp-airgap/<날짜-버전>/`에 생성됩니다. 이 단계는 SSH나 `192.0.2.13`에 접근하지 않습니다.
+결과는 `artifacts/lig-mcp-airgap/<날짜-버전>/`에 생성됩니다. 이 단계는 SSH나 `192.0.2.11`에 접근하지 않습니다.
 
 ## 2. 이동 서버 업로드
 
@@ -27,7 +27,7 @@ Docker가 실행 중인 인터넷 연결 PC에서 실행합니다.
 .\lig-mcp-airgap\Copy-LigMcpBundleToTransferServer.ps1 -BundlePath <번들경로>
 ```
 
-이 스크립트는 파일만 `/home/user/mcp-airgap/`에 복사합니다. 원격 이미지 import, 컨테이너 실행, `kubectl`, Helm을 수행하지 않습니다.
+이 스크립트는 파일만 `/home/<user>/mcp-airgap/`에 복사합니다. 원격 이미지 import, 컨테이너 실행, `kubectl`, Helm을 수행하지 않습니다.
 
 ## 3. 폐쇄망 설치
 

@@ -480,7 +480,7 @@ internal sealed class McpManager
         PrintLogoMark();
         WriteColorLine(new string('-', width), ConsoleColor.DarkCyan);
         WriteKeyValueLine("시스템", "LIG Defense & Aerospace LIG AI MCP", DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
-        WriteKeyValueLine("담당", "REDACTED", $"서버 {config.Servers.Count(server => !server.Deprecated)}개");
+        WriteKeyValueLine("담당", "MCP 관리자", $"서버 {config.Servers.Count(server => !server.Deprecated)}개");
         WriteKeyValueLine("설정", ShortenPath(_configPath, width - 16), "");
         WriteKeyValueLine("번들", ShortenPath(AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar), width - 16), "");
         WriteColorLine(new string('=', width), ConsoleColor.DarkCyan);
