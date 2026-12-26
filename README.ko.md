@@ -109,7 +109,7 @@ Streamable HTTP 호출 예시:
   "params": {
     "name": "extract_text",
     "arguments": {
-      "path": "C:\\Users\\taewon\\Desktop\\넥스원\\2024 분산스위치 논문.hwp",
+      "path": "C:\\Users\\me\\Documents\\report.hwp",
       "maxChars": 4000
     }
   }
@@ -343,7 +343,7 @@ smoke 호출 없이 15개 Docker 서버를 모두 실행하려면 다음 스크�
 .\scripts\run-all.ps1
 ```
 
-기본값으로 저장소는 `/workspace`, Windows `C:\` 드라이브는 `/host/c`에 마운트하고 `MCP_PATH_MAPPINGS=C:\=/host/c`를 설정합니다. 그래서 MCP 클라이언트가 `C:\Users\taewon\Desktop\넥스원\2024 분산스위치 논문.hwp` 같은 일반 Windows 경로를 그대로 넘겨도 컨테이너 내부 경로로 변환됩니다.
+기본값으로 저장소는 `/workspace`, Windows `C:\` 드라이브는 `/host/c`에 마운트하고 `MCP_PATH_MAPPINGS=C:\=/host/c`를 설정합니다. 그래서 MCP 클라이언트가 `C:\Users\me\Documents\report.hwp` 같은 일반 Windows 경로를 그대로 넘겨도 컨테이너 내부 경로로 변환됩니다.
 
 API 기반 서버를 실제 내부 서비스에 붙여서 실행하려면 시작할 때 endpoint와 credential을 넘깁니다.
 
