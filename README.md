@@ -2,9 +2,42 @@
 
 Korean version: [README.ko.md](README.ko.md)
 
-This workspace contains fifteen general remote MCP servers plus five Windows-host or data-processing MCP servers. Each server is implemented as a C#/.NET ASP.NET Core app using `ModelContextProtocol.AspNetCore`, exposes Streamable HTTP at `/mcp`, supports legacy SSE at `/sse` and `/message`, and provides `/healthz`.
+This repository contains 22 C#/.NET ASP.NET Core MCP servers (18 Docker containers, 4 Windows-host servers). Every server uses `ModelContextProtocol.AspNetCore`, exposes Streamable HTTP at `/mcp`, supports legacy SSE at `/sse` and `/message`, and provides `/healthz`.
 
 These images are intended for trusted local testing. Write and execute capabilities are enabled by default, and allowed paths default to `/` inside the container. Host filesystem access is still limited by Docker volume mounts.
+
+![.NET](https://img.shields.io/badge/.NET-ASP.NET%20Core-512BD4)
+![MCP](https://img.shields.io/badge/MCP-Streamable%20HTTP%20%7C%20SSE-7C3AED)
+![Servers](https://img.shields.io/badge/servers-22-informational)
+![Deploy](https://img.shields.io/badge/deploy-Docker%20%7C%20Helm%20%7C%20Windows%20EXE-2496ED)
+
+> A collection of MCP servers that expose developer, infrastructure, database and Windows engineering tools. Air-gap transfer tooling and a management CLI are included.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  client[MCP client<br/>Claude / VS / IDE] -- "/mcp (Streamable HTTP) · /sse" --> docker[18 Docker servers<br/>office · git · shell · k8s · db · gitea · harbor ...]
+  client --> host[4 Windows-host servers<br/>rhapsody · matlab · autocad · solidworks]
+  mgr[mcp-manager CLI] -. start / stop / logs .-> docker
+  mgr -. start / stop / logs .-> host
+  docker --> ext[(Prometheus · Loki · GitLab · Jira · Confluence ...)]
+  host --> app[(Local desktop apps via COM/CLI)]
+```
+
+## Quick start
+
+```powershell
+docker build -t local/mcp-git mcp-git          # one server image (see 'Build All' for every server)
+.\tests\mcp-smoke.ps1 -SkipBuild               # Docker smoke test
+.\scripts\publish-windows-host.ps1 -Zip        # package the Windows-host servers
+```
+
+Each `mcp-*/README.md` lists tool names, parameters and return shapes. For air-gapped transfer see `lig-mcp-airgap/`, `remote-mcp-k8s/` and the air-gap section below.
+
+## Requirements
+
+Docker (container servers), .NET SDK (builds and Windows-host packages) and PowerShell. The MATLAB, AutoCAD, SolidWorks and Rhapsody servers need a Windows PC with the respective product installed.
 
 ## Server Matrix
 
@@ -395,3 +428,7 @@ Each folder contains a dedicated `README.md` with implementation notes, tool lis
 ## Remote Kubernetes bundle
 
 [Remote MCP bundle](remote-mcp-k8s/README.ko.md) includes a bearer-authenticated gateway, request-scoped GitLab credentials, an offline image bundle, and a Helm chart with read-only defaults.
+
+## License and provenance
+
+No license file is present in this repository, so all rights are reserved by the owner by default. Some servers follow the behaviour or tool catalogue of external projects (see the `Upstream / lineage` column: OfficeCLI, mark3labs/mcp-filesystem-server, modelcontextprotocol/servers, gitea-mcp, ...). Check each upstream license before reuse or redistribution.
