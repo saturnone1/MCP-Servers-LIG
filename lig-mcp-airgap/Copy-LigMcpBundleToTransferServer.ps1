@@ -1,7 +1,7 @@
 param(
     [Parameter(Mandatory)][string]$BundlePath,
-    [string]$HostName = '192.0.2.13',
-    [string]$UserName = 'saturnone1'
+    [string]$HostName = '192.0.2.11',
+    [string]$UserName = 'deploy'
 )
 $ErrorActionPreference = 'Stop'
 $bundle = (Resolve-Path $BundlePath).Path
